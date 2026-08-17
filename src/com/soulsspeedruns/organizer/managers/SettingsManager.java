@@ -66,6 +66,8 @@ public class SettingsManager
 	private static final String PREFS_KEY_SETTING_DOUBLE_CLICK_LOAD = "doubleClickLoad";
 	private static final String PREFS_KEY_SETTING_CHECK_FOR_UPDATES = "checkForUpdates";
 	private static final String PREFS_KEY_SETTING_COMPACT_MODE = "compactMode";
+	private static final String PREFS_KEY_SETTING_HOTKEY_DEBOUNCE = "hotkeyDebounce";
+	private static final String PREFS_KEY_SETTING_HOTKEY_DEBOUNCE_MILLIS = "hotkeyDebounceMillis";
 
 	public static final String PREFS_KEY_GLOBAL_HOTKEY_LOAD = "hotkeyLoad";
 	public static final String PREFS_KEY_GLOBAL_HOTKEY_READ_ONLY = "hotkeyReadOnly";
@@ -146,6 +148,8 @@ public class SettingsManager
 		{
 			keyboardHook = new GlobalKeyboardHook();
 			keyboardHook.setHotkeysEnabled(prefs.getBoolean(PREFS_KEY_SETTING_GLOBAL_HOTKEYS, false));
+			keyboardHook.setDebounceEnabled(prefs.getBoolean(PREFS_KEY_SETTING_HOTKEY_DEBOUNCE, false));
+			keyboardHook.setDebounceMillis(prefs.getInt(PREFS_KEY_SETTING_HOTKEY_DEBOUNCE_MILLIS, 50));
 		}
 		catch (NativeHookException e)
 		{
@@ -397,6 +401,58 @@ public class SettingsManager
 	public static boolean areGlobalHotkeysEnabled()
 	{
 		return keyboardHook.areHotkeysEnabled();
+	}
+
+
+	/**
+	 * Enables/disables debouncing of duplicate global hotkey triggers.
+	 *
+	 * @param flag True to enable, false to disable
+	 */
+	public static void setHotkeyDebounceEnabled(boolean flag)
+	{
+		if (isHotkeyDebounceEnabled() == flag)
+			return;
+		prefs.putBoolean(PREFS_KEY_SETTING_HOTKEY_DEBOUNCE, flag);
+		keyboardHook.setDebounceEnabled(flag);
+		fireSettingChangedEvent(PREFS_KEY_SETTING_HOTKEY_DEBOUNCE);
+	}
+
+
+	/**
+	 * Returns whether debouncing of duplicate global hotkey triggers is enabled.
+	 *
+	 * @return whether hotkey debouncing is enabled
+	 */
+	public static boolean isHotkeyDebounceEnabled()
+	{
+		return keyboardHook.isDebounceEnabled();
+	}
+
+
+	/**
+	 * Sets the debounce window in milliseconds for duplicate global hotkey triggers.
+	 *
+	 * @param millis the debounce window in milliseconds
+	 */
+	public static void setHotkeyDebounceMillis(int millis)
+	{
+		if (getHotkeyDebounceMillis() == millis)
+			return;
+		prefs.putInt(PREFS_KEY_SETTING_HOTKEY_DEBOUNCE_MILLIS, millis);
+		keyboardHook.setDebounceMillis(millis);
+		fireSettingChangedEvent(PREFS_KEY_SETTING_HOTKEY_DEBOUNCE_MILLIS);
+	}
+
+
+	/**
+	 * Returns the debounce window in milliseconds for duplicate global hotkey triggers.
+	 *
+	 * @return the debounce window in milliseconds
+	 */
+	public static int getHotkeyDebounceMillis()
+	{
+		return keyboardHook.getDebounceMillis();
 	}
 
 
