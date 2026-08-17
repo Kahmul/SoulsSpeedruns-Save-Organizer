@@ -28,6 +28,13 @@ public class GlobalKeyboardHook implements NativeKeyListener
 	// if a modifier key is released, this is used to decide whether the modifier was tied to a previous key combo or not
 	private boolean keyComboWasExecuted = false;
 
+	// ignores duplicate hotkey triggers within debounceMillis, caused e.g. by keyboard remapping tools injecting a synthetic key event
+	private boolean debounceEnabled = false;
+	private int debounceMillis = 50;
+
+	private String lastExecutedKeyText;
+	private long lastExecutionTimestamp;
+
 
 	/**
 	 * Registers a global hotkey hook.
@@ -97,6 +104,50 @@ public class GlobalKeyboardHook implements NativeKeyListener
 	}
 
 
+	/**
+	 * Toggles debouncing of duplicate hotkey triggers.
+	 *
+	 * @param flag True to enable debouncing, false to disable it
+	 */
+	public void setDebounceEnabled(boolean flag)
+	{
+		debounceEnabled = flag;
+	}
+
+
+	/**
+	 * Returns whether debouncing of duplicate hotkey triggers is enabled.
+	 *
+	 * @return whether debouncing is enabled
+	 */
+	public boolean isDebounceEnabled()
+	{
+		return debounceEnabled;
+	}
+
+
+	/**
+	 * Sets the debounce window in milliseconds.
+	 *
+	 * @param millis the debounce window in milliseconds
+	 */
+	public void setDebounceMillis(int millis)
+	{
+		debounceMillis = millis;
+	}
+
+
+	/**
+	 * Returns the debounce window in milliseconds.
+	 *
+	 * @return the debounce window in milliseconds
+	 */
+	public int getDebounceMillis()
+	{
+		return debounceMillis;
+	}
+
+
 	@Override
 	public void nativeKeyTyped(NativeKeyEvent e)
 	{
@@ -143,11 +194,34 @@ public class GlobalKeyboardHook implements NativeKeyListener
 				continue;
 			if (keyText.equals(hotkey.getKeyCode()))
 			{
-				hotkey.action();
+				// counts as handled even if debounced, otherwise the modifier-release logic below would re-trigger it
 				keyComboWasExecuted = true;
+				if (!isDebouncedDuplicate(keyText))
+					hotkey.action();
 				break;
 			}
 		}
+	}
+
+
+	/**
+	 * Checks whether the given key combination was already executed within the debounce window.
+	 *
+	 * @param keyText the key combination text
+	 * @return whether this trigger is a duplicate and should be ignored
+	 */
+	private boolean isDebouncedDuplicate(String keyText)
+	{
+		if (!debounceEnabled)
+			return false;
+
+		long now = System.currentTimeMillis();
+		boolean duplicate = keyText.equals(lastExecutedKeyText) && (now - lastExecutionTimestamp) < debounceMillis;
+
+		lastExecutedKeyText = keyText;
+		lastExecutionTimestamp = now;
+
+		return duplicate;
 	}
 
 
